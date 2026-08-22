@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salary Ledger — CTC Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f6f3ec;
+    --paper-raised: #fbf9f4;
+    --ink: #1c2b45;
+    --ink-soft: #52607a;
+    --rule: #cdc4b0;
+    --rule-soft: #e2dbc9;
+    --seal: #8a2a33;
+    --seal-soft: #f3e1de;
+    --leaf: #34614a;
+    --leaf-soft: #e3ede5;
+    --gold: #a9812f;
+    --radius: 3px;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #fffaf0 0%, transparent 60%),
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height:100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap{
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  header.masthead{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .masthead-title{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: -0.01em;
+  }
+  .masthead-sub{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    gap: 32px;
+    align-items:start;
+  }
+  @media (max-width: 800px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Input card ---------- */
+  .card{
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(28,43,69,0.04);
+  }
+
+  .form-card{ padding: 28px 26px 30px; position: sticky; top: 32px; }
+  .form-eyebrow{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 4px;
+  }
+  .form-title{
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 24px;
+  }
+
+  .field{ margin-bottom: 20px; }
+  .field label{
+    display:block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .field input[type="text"],
+  .field input[type="number"]{
+    width:100%;
+    border: none;
+    border-bottom: 1.5px solid var(--rule);
+    background: transparent;
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--ink);
+    padding: 6px 2px 8px;
+    transition: border-color .15s ease;
+  }
+  .field input::placeholder{ color: #a9a190; font-family: var(--sans); font-size: 15px; }
+  .field input:focus{
+    outline: none;
+    border-bottom-color: var(--ink);
+  }
+  .field input:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  .gross-prefix{
+    display:flex;
+    align-items:baseline;
+    gap: 6px;
+    border-bottom: 1.5px solid var(--rule);
+  }
+  .gross-prefix span{
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--ink-soft);
+  }
+  .gross-prefix input{ border-bottom: none !important; }
+
+  .toggle{
+    display:flex;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    overflow:hidden;
+    width: fit-content;
+  }
+  .toggle button{
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding: 9px 22px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .toggle button + button{ border-left: 1.5px solid var(--ink); }
+  .toggle button[aria-pressed="true"]{
+    background: var(--ink);
+    color: var(--paper-raised);
+  }
+  .toggle button:focus-visible{ outline: 2px solid var(--gold); outline-offset: -4px; }
+
+  .note-female{
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--leaf);
+    font-family: var(--mono);
+    min-height: 16px;
+  }
+
+  .form-foot{
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rule);
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  /* ---------- Ledger card ---------- */
+  .ledger{
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 0;
+    position: relative;
+    overflow:hidden;
+  }
+  .ledger::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height: 10px;
+    background-image: radial-gradient(circle at 10px 0, transparent 6px, var(--paper) 6.5px);
+    background-size: 20px 10px;
+    background-repeat: repeat-x;
+  }
+
+  .ledger-head{
+    padding: 30px 32px 16px;
+  }
+  .ledger-name{
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    min-height: 32px;
+  }
+  .ledger-name.placeholder{ color: #b3ab99; font-style: italic; font-weight: 500; }
+  .ledger-meta{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .section{
+    padding: 4px 32px 22px;
+  }
+  .section-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 16px;
+    margin-bottom: 10px;
+  }
+
+  .line{
+    display:flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 0;
+    font-size: 14.5px;
+  }
+  .line .label{ color: var(--ink); white-space: nowrap; }
+  .line .leader{
+    flex:1;
+    border-bottom: 1px dotted var(--rule);
+    transform: translateY(-4px);
+  }
+  .line .amount{
+    font-family: var(--mono);
+    font-weight: 500;
+    white-space: nowrap;
+    min-width: 96px;
+    text-align: right;
+  }
+  .line.sub .label{ color: var(--ink-soft); font-size: 13.5px; padding-left: 14px; }
+  .line.sub .amount{ color: var(--ink-soft); font-size: 13.5px; }
+  .line.total{
+    border-top: 1.5px solid var(--ink);
+    margin-top: 6px;
+    padding-top: 10px;
+    font-weight: 700;
+  }
+  .line.total .amount{ font-size: 16px; }
+  .line.highlight .amount{ color: var(--leaf); }
+  .line.highlight .label{ color: var(--leaf); }
+
+  .divider-thick{
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--rule) 0 10px, transparent 10px 20px);
+    margin: 0 32px;
+    opacity: .6;
+  }
+
+  .stamp-row{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 26px 32px 32px;
+    flex-wrap: wrap;
+  }
+  .stamp-copy .k{
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+  }
+  .stamp-copy .v{
+    font-family: var(--serif);
+    font-size: 15px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .stamp{
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
+    border: 3px solid var(--seal);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    transform: rotate(-8deg);
+    color: var(--seal);
+    background: var(--seal-soft);
+    text-align:center;
+    flex-shrink:0;
+    position: relative;
+  }
+  .stamp::before{
+    content:"";
+    position:absolute;
+    inset: 8px;
+    border: 1px solid var(--seal);
+    border-radius: 50%;
+    opacity: .5;
+  }
+  .stamp .stamp-eyebrow{
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .stamp .stamp-amount{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 19px;
+    line-height: 1.15;
+  }
+  .stamp .stamp-per{
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .flash{ animation: flash .5s ease; }
+  @keyframes flash{
+    0%{ background: #f3e9c9; }
+    100%{ background: transparent; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .flash{ animation: none; }
+  }
+
+  footer.page-foot{
+    text-align:center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 44px;
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <div class="masthead-title">Salary Ledger</div>
+    </div>
+    <div class="masthead-sub">CTC Calculator · India Payroll</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- INPUT PANEL -->
+    <div class="card form-card">
+      <p class="form-eyebrow">New Entry</p>
+      <h2 class="form-title">Enter the details</h2>
+
+      <div class="field">
+        <label for="empName">Employee name</label>
+        <input type="text" id="empName" placeholder="e.g. Ananya Rao" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="grossSalary">Gross salary (monthly)</label>
+        <div class="gross-prefix">
+          <span>₹</span>
+          <input type="number" id="grossSalary" placeholder="0" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0;">
+        <label id="genderLabel">Gender</label>
+        <div class="toggle" role="group" aria-labelledby="genderLabel">
+          <button type="button" id="btnMale" aria-pressed="true">Male</button>
+          <button type="button" id="btnFemale" aria-pressed="false">Female</button>
+        </div>
+        <div class="note-female" id="femaleNote"></div>
+      </div>
+
+      <div class="form-foot">
+        Basic is 50% of gross, HRA is 50% of Basic, PF is capped at ₹15,000 of Basic, ESI applies up to ₹21,000 gross. Female employees receive an automatic ₹600/month make-up allowance, added to company contributions and CTC.
+      </div>
+    </div>
+
+    <!-- LEDGER OUTPUT -->
+    <div class="ledger">
+      <div class="ledger-head">
+        <div class="ledger-name placeholder" id="ledgerName">Employee name will appear here</div>
+        <div class="ledger-meta" id="ledgerMeta">Awaiting gross salary entry</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Employee — Earnings</div>
+        <div class="line"><span class="label">Basic (50%)</span><span class="leader"></span><span class="amount" id="v-basic">—</span></div>
+        <div class="line"><span class="label">HRA (25%)</span><span class="leader"></span><span class="amount" id="v-hra">—</span></div>
+        <div class="line"><span class="label">Other allowances (25%)</span><span class="leader"></span><span class="amount" id="v-other">—</span></div>
+        <div class="line total"><span class="label">Total earned salary</span><span class="leader"></span><span class="amount" id="v-earned">—</span></div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Employee — Deductions</div>
+        <div class="line sub"><span class="label">Provident fund (12% of Basic, capped)</span><span class="leader"></span><span class="amount" id="v-pfemp">—</span></div>
+        <div class="line sub"><span class="label">ESI (0.75% of gross, if ≤ ₹21,000)</span><span class="leader"></span><span class="amount" id="v-esiemp">—</span></div>
+        <div class="line sub"><span class="label">Professional tax</span><span class="leader"></span><span class="amount" id="v-pt">—</span></div>
+        <div class="line"><span class="label">Total deductions</span><span class="leader"></span><span class="amount" id="v-deductions">—</span></div>
+        <div class="line total"><span class="label">Net salary (take-home)</span><span class="leader"></span><span class="amount" id="v-net">—</span></div>
+      </div>
+
+      <div class="divider-thick"></div>
+
+      <div class="section">
+        <div class="section-label">Employer — Contributions</div>
+        <div class="line sub"><span class="label">Provident fund (12% of Basic, capped)</span><span class="leader"></span><span class="amount" id="v-pfempr">—</span></div>
+        <div class="line sub"><span class="label">ESI (3.25% of gross, if ≤ ₹21,000)</span><span class="leader"></span><span class="amount" id="v-esiempr">—</span></div>
+        <div class="line sub highlight" id="row-makeup"><span class="label">Make-up allowance</span><span class="leader"></span><span class="amount" id="v-makeup">—</span></div>
+        <div class="line total"><span class="label">Total company contributions</span><span class="leader"></span><span class="amount" id="v-contrib">—</span></div>
+      </div>
+
+      <div class="stamp-row">
+        <div class="stamp-copy">
+          <div class="k">CTC — Monthly</div>
+          <div class="v" id="v-ctcmonth">₹ —</div>
+        </div>
+        <div class="stamp">
+          <div class="stamp-eyebrow">Annual CTC</div>
+          <div class="stamp-amount" id="v-ctcyear">₹ —</div>
+          <div class="stamp-per">per annum</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="page-foot">All figures recalculate instantly &middot; ₹ amounts rounded to the nearest rupee</footer>
+</div>
+
+<script>
+(function(){
+  const nameInput = document.getElementById('empName');
+  const grossInput = document.getElementById('grossSalary');
+  const btnMale = document.getElementById('btnMale');
+  const btnFemale = document.getElementById('btnFemale');
+  const femaleNote = document.getElementById('femaleNote');
+
+  const ledgerName = document.getElementById('ledgerName');
+  const ledgerMeta = document.getElementById('ledgerMeta');
+  const rowMakeup = document.getElementById('row-makeup');
+
+  let gender = 'Male';
+
+  const fmt = (n, decimals) => {
+    if (decimals === undefined) decimals = 0;
+    return '₹ ' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  };
+
+  function setToggle(g){
+    gender = g;
+    btnMale.setAttribute('aria-pressed', g === 'Male');
+    btnFemale.setAttribute('aria-pressed', g === 'Female');
+    calculate();
+  }
+  btnMale.addEventListener('click', () => setToggle('Male'));
+  btnFemale.addEventListener('click', () => setToggle('Female'));
+
+  function flashEl(el){
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  function setVal(id, text, doFlash){
+    const el = document.getElementById(id);
+    if (el.textContent !== text){
+      el.textContent = text;
+      if (doFlash) flashEl(el);
+    }
+  }
+
+  function calculate(){
+    const name = nameInput.value.trim();
+    const gross = parseFloat(grossInput.value);
+
+    // Ledger header
+    if (name){
+      ledgerName.textContent = name;
+      ledgerName.classList.remove('placeholder');
+    } else {
+      ledgerName.textContent = 'Employee name will appear here';
+      ledgerName.classList.add('placeholder');
+    }
+
+    if (!gross || gross <= 0){
+      ledgerMeta.textContent = 'Awaiting gross salary entry';
+      ['v-basic','v-hra','v-other','v-earned','v-pfemp','v-esiemp','v-pt','v-deductions',
+       'v-net','v-pfempr','v-esiempr','v-makeup','v-contrib'].forEach(id => setVal(id, '—'));
+      setVal('v-ctcmonth', '₹ —');
+      setVal('v-ctcyear', '₹ —');
+      femaleNote.textContent = '';
+      rowMakeup.classList.remove('highlight');
+      return;
+    }
+
+    ledgerMeta.textContent = gender + ' · Gross ₹' + gross.toLocaleString('en-IN') + ' / month';
+
+    const basic = Math.round(gross * 0.5);
+    const hra = Math.round(basic * 0.5);
+    const other = Math.round(gross * 0.25);
+    const earned = basic + hra + other;
+
+    const pfEmp = Math.min(basic, 15000) * 0.12;
+    const esiEmp = gross <= 21000 ? Math.round(gross * 0.0075) : 0;
+    const pt = gross < 15000 ? 0 : (gross <= 20000 ? 150 : 200);
+    const deductions = pfEmp + esiEmp + pt;
+    const net = gross - deductions;
+
+    const pfEmpr = Math.min(basic, 15000) * 0.12;
+    const esiEmpr = gross <= 21000 ? Math.round(gross * 0.0325) : 0;
+    const makeup = gender === 'Female' ? 600 : 0;
+    const contrib = pfEmpr + esiEmpr + makeup;
+
+    const ctcMonth = gross + contrib;
+    const ctcYear = ctcMonth * 12;
+
+    setVal('v-basic', fmt(basic));
+    setVal('v-hra', fmt(hra));
+    setVal('v-other', fmt(other));
+    setVal('v-earned', fmt(earned));
+
+    setVal('v-pfemp', fmt(pfEmp, 2));
+    setVal('v-esiemp', fmt(esiEmp));
+    setVal('v-pt', fmt(pt));
+    setVal('v-deductions', fmt(deductions, 2));
+    setVal('v-net', fmt(net, 2));
+
+    setVal('v-pfempr', fmt(pfEmpr, 2));
+    setVal('v-esiempr', fmt(esiEmpr));
+    setVal('v-makeup', fmt(makeup), true);
+    setVal('v-contrib', fmt(contrib, 2));
+
+    setVal('v-ctcmonth', fmt(ctcMonth, 2));
+    setVal('v-ctcyear', fmt(ctcYear, 2));
+
+    if (gender === 'Female'){
+      femaleNote.textContent = '+ ₹600 make-up allowance applied for female employee';
+      rowMakeup.classList.add('highlight');
+    } else {
+      femaleNote.textContent = '';
+      rowMakeup.classList.remove('highlight');
+    }
+  }
+
+  nameInput.addEventListener('input', calculate);
+  grossInput.addEventListener('input', calculate);
+
+  calculate();
+})();
+</script>
+</body>
+</html>
